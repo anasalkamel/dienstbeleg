@@ -1,0 +1,11 @@
+{
+  "name": "dienstbeleg",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Compares an approved duty roster with the hours worked and lists every difference.",
+  "scripts": {
+    "build": "node build_single.mjs",
+    "test": "node test/unit.cjs",
+    "test:browser": "node test/browser.mjs docs"
+  }
+}

@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DienstBeleg: genehmigten und gearbeiteten Dienstplan vergleichen</title>
+<meta name="description" content="Für Betriebsräte: DienstBeleg vergleicht den genehmigten mit dem gearbeiteten Dienstplan und schreibt jede Abweichung in eine nummerierte Liste.">
+<style>:root{--ink:#17211e;--soft:#53625d;--ground:#eef2f0;--paper:#fff;--line:#c2cec9;--act:#0b6152;--on:#fff;--hit:#ffe08f;--hitink:#352700;--bad:#a8271b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--ink:#e5eeea;--soft:#a3b5ae;--ground:#0f1614;--paper:#18211e;--line:#3c4a45;--act:#7fd6c2;--on:#06231d;--hit:#dfb44c;--hitink:#231900;--bad:#ff9d92;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--ground);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,Roboto,sans-serif}
+header,main{max-width:1180px;margin:auto;padding:0 20px}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 20px;padding-block:16px}header p{margin:0;color:var(--soft);font-size:16px}.brand{font-size:20px}
+h1{font-size:clamp(28px,4.4vw,42px);line-height:1.13;letter-spacing:-.02em;margin:14px 0 12px;max-width:21em;text-wrap:balance}h2{font-size:21px;margin:0 0 10px}h3{font-size:17px;margin:24px 0 6px}
+.intro p{color:var(--soft);max-width:42em;margin:0 0 20px;font-size:18px}
+.card{background:var(--paper);border-radius:10px;padding:22px;margin-bottom:20px}.hint{color:var(--soft);margin:0 0 10px;font-size:16px;max-width:46em}
+textarea,input,select{font:inherit;color:var(--ink);background:var(--ground);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}textarea{font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto;display:block}
+label input[type=file]{position:absolute;opacity:0;width:1px;height:1px}input[type=checkbox]{width:18px;height:18px;margin:0 8px 0 0;vertical-align:-3px;accent-color:var(--act)}
+.link{background:none;border:0;padding:6px 0;font:inherit;color:var(--act);text-decoration:underline;cursor:pointer}
+.btn{background:var(--act);color:var(--on);border:2px solid var(--act);border-radius:7px;padding:9px 18px;font:600 16px/1.3 "Segoe UI",system-ui,sans-serif;cursor:pointer}.btn.ghost{background:none;color:var(--act)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,.link:focus-within,.scroll:focus-visible{outline:3px solid #c98500;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px}.pair>div{min-width:0}.pair h3{margin-top:0}.note{font-size:16px;margin:8px 0 0}.bad{color:var(--bad);font-weight:600}
+.fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 16px;align-items:end;margin-top:12px}.fields label{font-size:15px;color:var(--soft)}
+.code{display:grid;grid-template-columns:90px 190px 120px 120px;gap:8px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.code b{overflow-wrap:anywhere}.code.todo b{color:var(--bad)}
+.big{font-size:25px;line-height:1.3;font-weight:700;margin:0 0 6px;text-wrap:balance}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 14px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:15px;color:var(--soft);font-weight:600}
+td.n,th.n{text-align:right;width:3.5em}td.w{white-space:nowrap}td small{color:var(--soft);font-size:15px;display:block}td mark{background:var(--hit);color:var(--hitink);padding:0 5px;border-radius:3px}
+#list select{min-width:165px;padding:5px 8px;font-size:15px}#list input{min-width:150px;padding:5px 8px;font-size:15px}
+.counts{max-width:640px}.who{max-width:780px}
+.sheet{display:none}#open ul{margin:0 0 12px;padding-left:20px}
+.facts{margin:34px 0 60px;max-width:46em}.facts ul{padding-left:20px;color:var(--soft)}.facts li{margin-bottom:6px}
+@media(max-width:800px){.pair{grid-template-columns:1fr}.card{padding:16px}.code{grid-template-columns:1fr 1fr}.code b{grid-column:1}.code select{grid-column:2}}
+@media print{:root{--ink:#000;--soft:#444;--ground:#fff;--paper:#fff;--line:#999;--hit:#ddd;--hitink:#000;color-scheme:light}header,.intro,.facts,.noprint{display:none!important}.sheet{display:block}main{padding:0;max-width:none}.card{padding:0;margin-bottom:7mm}body{font-size:9.5pt}th,td{font-size:9pt;padding:1.4mm 3mm 1.4mm 0}td small{font-size:9pt}.hint{font-size:9.5pt}tr{break-inside:avoid}thead{display:table-header-group}.scroll{overflow:visible}#list select,#list input{border:0;padding:0;min-width:0;background:none;appearance:none;font-size:9pt;color:#000}@page{size:A4 landscape;margin:12mm}}
+</style>
+</head>
+<body>
+<header><b class="brand">DienstBeleg</b><p>Testversion, rechnet nur im Browser</p></header>
+<main>
+  <section class="intro"><h1>Genehmigt war dieser Dienstplan. Gearbeitet wurde ein anderer.</h1>
+    <p>DienstBeleg vergleicht beide Fassungen und schreibt jede Abweichung mit Name, Tag und Uhrzeit in eine Liste für die Sitzung. Für Betriebsräte, Personalräte und Mitarbeitervertretungen.</p>
+    <p><strong>Testversion: Bitte nur erfundene Daten verwenden.</strong> Prüfen Sie jede Zeile der Liste selbst, bevor Sie sie benutzen.</p></section>
+
+  <section class="card noprint"><h2>1. Beide Fassungen einfügen</h2>
+    <p class="hint">In Excel den Plan samt Namen und Tagen markieren, kopieren und einfügen. Als gearbeiteter Plan geht auch eine Liste aus der Zeiterfassung mit Name, Datum, Beginn und Ende.</p>
+    <div class="pair">
+      <div><h3>Genehmigter Plan</h3><textarea id="a" rows="7" spellcheck="false" aria-label="Genehmigter Plan"></textarea><div class="row"><label class="link">CSV öffnen<input type="file" data-file="a" accept=".csv,.tsv,.txt,text/csv"></label></div><div id="na" role="status"></div></div>
+      <div><h3>Gearbeiteter Plan</h3><textarea id="b" rows="7" spellcheck="false" aria-label="Gearbeiteter Plan"></textarea><div class="row"><label class="link">CSV öffnen<input type="file" data-file="b" accept=".csv,.tsv,.txt,text/csv"></label></div><div id="nb" role="status"></div></div>
+    </div>
+    <div class="fields" id="month" hidden><label>Monat der Pläne<input type="month" id="when"></label></div>
+    <div class="row"><button type="button" class="link" id="demo">Erfundenes Beispiel laden</button><button type="button" class="link" id="clear" hidden>Alles entfernen</button></div></section>
+
+  <section class="card noprint" id="codes" hidden></section>
+  <section class="card noprint" id="set" hidden></section>
+  <div id="result"></div>
+
+  <section class="facts"><h2>Gut zu wissen</h2><ul>
+    <li>DienstBeleg stellt Unterschiede fest. Ob eine Abweichung zulässig war, entscheidet es nicht. Tarifvertrag, Betriebsvereinbarung und Notfälle kennt es nicht.</li>
+    <li>Aus zwei Plänen lässt sich nicht erkennen, wer die Änderung wollte und wann sie bekannt war. Dafür gibt es in der Liste die Spalten Einordnung und Notiz.</li>
+    <li>Namen durch Nummern zu ersetzen macht die Liste nicht anonym. Notizen bleiben, wie Sie sie schreiben.</li>
+    <li>Bei zwei Personen mit gleichem Namen braucht DienstBeleg eine Spalte mit der Personalnummer. In einer Liste ohne diese Spalte hält es sie für eine Person.</li>
+    <li>Pausen und Bereitschaft rechnet DienstBeleg nicht aus.</li>
+    <li>Dienstpläne sind Personaldaten. Nichts wird gesendet oder gespeichert. Laden Sie die Liste herunter, bevor Sie die Seite schließen.</li>
+    <li>DienstBeleg ist nur in Microsoft Edge und nur mit erfundenen Plänen getestet, noch von keinem Betriebsrat.</li></ul></section>
+</main>
+<script type="module">
+// DienstBeleg engine: two versions of a duty roster (approved, worked) -> numbered list of deviations.
+// Dates are day numbers (days since 1970, UTC). A shift is {from, to, label} in minutes since 1970, it belongs to the day it starts.
+// version: {people:[{id, name, days: Map(date -> {text, kind, shifts})}], dates:[date], faults:[{line, f, text}], skipped:[name], codes:[code], list}
+
+const DAY = 1440;
+const dateNo = (y, m, d) => { const t = Date.UTC(y, m - 1, d), x = new Date(t); return x.getUTCMonth() === m - 1 && x.getUTCDate() === d ? t / 864e5 : NaN; };
+const dateParts = n => { const x = new Date(n * 864e5); return { y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), w: x.getUTCDay() }; };
+const two = n => String(n).padStart(2, "0");
+const showDate = n => { const p = dateParts(n); return `${["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"][p.w]} ${two(p.d)}.${two(p.m)}.${p.y}`; };
+const showTime = t => { const m = ((t % DAY) + DAY) % DAY; return `${two(Math.floor(m / 60))}:${two(m % 60)}`; };
+const showShift = s => `${showTime(s.from)}–${showTime(s.to)}`;
+
+// null when the text is far too big for a roster
+function cells(text) {
+  if (text.length > 2e6) return null;
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const lines = text.split("\n", 15), count = c => lines.reduce((m, l) => Math.max(m, l.split(c).length - 1), 0);
+  const sep = count("\t") ? "\t" : count(";") >= count(",") ? ";" : ",", rows = [];
+  let row = [], cell = "", quoted = false, w = 0;
+  for (let i = 0; i <= text.length; i++) {
+    const c = text[i];
+    if (quoted && c !== undefined) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c; }
+    else if (c === '"' && !cell.trim()) { quoted = true; cell = ""; }
+    else if (c === sep || c === "\n" || c === undefined) { row.push(cell.replace(/\s+/g, " ").trim()); cell = ""; if (c !== sep) { while (row.length > 1 && !row.at(-1)) row.pop(); w = Math.max(w, row.length); rows.push(row); row = []; if (rows.length > 20000 || w > 200) return null; } }
+    else cell += c;
+  }
+  while (rows.length && !rows.at(-1).some(Boolean)) rows.pop();
+  if (rows.length * w > 6e5) return null;
+  return rows.map(r => [...r, ...Array(w - r.length).fill("")]);
+}
+
+// "01.11.2026", "2026-11-01", "1.11.", "Mo 1", "1." -> {d, m, y} or null
+function readDay(s) {
+  let m = s.match(/\b(\d{4})-(\d\d?)-(\d\d?)\b/); if (m) return { y: +m[1], m: +m[2], d: +m[3] };
+  m = s.match(/(?<!\d)(\d\d?)\.\s*(\d\d?)\.\s*(\d{4}|\d\d)?(?!\d)/); if (m) return { d: +m[1], m: +m[2], y: m[3] ? +m[3] + (+m[3] < 100 ? 2000 : 0) : 0 };
+  m = s.match(/^(?:(?:mo|di|mi|do|fr|sa|so)[a-z]*\.?,?\s*)?(\d\d?)\.?(?:\s*(?:mo|di|mi|do|fr|sa|so)[a-z]*\.?)?$/i); return m ? { d: +m[1], m: 0, y: 0 } : null;
+}
+
+const RANGE = /(?<![\d:.])([01]?\d|2[0-4])(?:[:.]([0-5]\d))?(?::00)?\s*(?:Uhr\s*)?(?:-|–|—|bis)\s*([01]?\d|2[0-4])(?:[:.]([0-5]\d))?(?::00)?(?![\d:.])/gi;
+// "6-14:30", "06:00–10:00 / 16:00–20:00" -> [[from, to]] in minutes, over midnight when the end is not later
+const ranges = s => [...s.matchAll(RANGE)].map(m => { const a = 60 * m[1] + +(m[2] ?? 0), b = 60 * m[3] + +(m[4] ?? 0); return [a, b > a ? b : b + DAY]; });
+const oneTime = s => { const m = String(s).match(/(?<![\d:.])([01]?\d|2[0-4])[:.]([0-5]\d)(?::[0-5]\d)?(?![\d.])/); return m ? 60 * m[1] + +m[2] : NaN; };
+
+const KINDS = ["work", "free", "away"]; // away: holiday, sickness, anything else. The reason is nobody's business here.
+function guessKind(code) {
+  if (/^(x|-+|–|\/|\.|\*|o|0|frei|fr|wf|df|af)$/i.test(code)) return "free";
+  if (/^(u|ur|url|urlaub|eu|tu|k|kr|krank|au|ku|kk)$/i.test(code)) return "away";
+  return "";
+}
+
+const exact = s => { const m = s.match(/^([^,]+),\s*([^,]+)$/); return (m ? `${m[2]} ${m[1]}` : s).toLowerCase().normalize("NFKC").replace(/\s+/g, " ").trim(); }; // "Roth, Eva" is "Eva Roth"
+const loose = s => exact(s).split(" ").sort().join(" "); // "Roth Eva" may be "Eva Roth"
+const ID = /^(personal|mitarbeiter|ma|pers|p)\.?[- ]?(nr|nummer|no|id)\b\.?|^(id|pnr)$/;
+
+// legend: {code: {kind, ranges, hint}}, hint: only a suggestion, not confirmed by the user, counts as unknown; month: {y, m} for tables that only show day numbers
+function readVersion(rows, legend, month) {
+  const faults = [], none = f => ({ people: [], dates: [], faults: [{ line: 0, f, text: "" }], skipped: [], codes: [], list: false });
+  if (!rows) return none("size");
+  // a list: one line per duty with name, date, start, end
+  for (let k = 0; k < Math.min(12, rows.length); k++) {
+    const h = rows[k].map(s => s.toLowerCase()), at = re => h.findIndex(s => re.test(s)), c = { id: at(ID), name: h.findIndex(s => /^(name|nachname|mitarbeiter|beschäftigte|person)/.test(s) && !ID.test(s)), first: at(/^vorname/), date: at(/^(datum|tag|date)\b/), from: at(/^(beginn|von|kommen|start|dienstbeginn)/), to: at(/^(ende|bis|gehen|dienstende)/) };
+    if (c.name >= 0 && c.date >= 0 && c.from >= 0 && c.to >= 0) return readList(rows, k, c, month);
+  }
+  // the days: following numbers in one line, other columns (weekly sums) may stand between them
+  const chain = r => { let best = []; const l = r.map((v, i) => ({ i, d: readDay(v) })).filter(c => c.d && c.d.d >= 1 && c.d.d <= 31); for (let a = 0; a < l.length && best.length < l.length - a; a++) { const run = [l[a]]; for (const c of l.slice(a + 1)) { const p = run.at(-1).d.d; if (c.d.d === p + 1 || (c.d.d === 1 && p >= 28)) run.push(c); } if (run.length > best.length) best = run; } return best; };
+  let head = -1, cols = [];
+  for (let k = 0; k < Math.min(15, rows.length); k++) { const run = chain(rows[k]); if (run.length > cols.length) { cols = run; head = k; } }
+  if (cols.length < 5) return none("head");
+  if (rows[head].filter(readDay).length !== cols.length) return none("cols"); // a day before, between or after the run would be lost
+  { // duties below a heading that is empty or not a readable day would be lost too
+    const own = new Set(cols.map(c => c.i)), below = rows.slice(head + 1), seen = new Set(below.flatMap(r => cols.map(c => r[c.i])).filter(s => /[a-zäöüß]/i.test(s) && !/^(mo|di|mi|do|fr|sa|so)[a-z]*\.?$/i.test(s)));
+    if (rows[head].some((h, i) => i > cols[0].i && !own.has(i) && (!h || /\d/.test(h)) && below.some(r => ranges(r[i]).length || seen.has(r[i])))) return none("cols");
+  }
+  // dates of the columns: a full date anywhere fixes all of them, otherwise the month given by the user
+  const full = cols.findIndex(c => c.d.m && c.d.y), some = cols.findIndex(c => c.d.m), wrap = cols.findIndex((c, k) => k && c.d.d === 1), at = full >= 0 ? full : some >= 0 ? some : wrap > 0 && wrap < cols.length ? wrap : 0;
+  const base = cols[at].d, y = base.y || month?.y, m = base.m || month?.m; if (!y || !m) return none("month");
+  const zero = dateNo(y, m, base.d); if (Number.isNaN(zero)) return none("month");
+  const dates = cols.map((c, k) => zero + k - at); if (cols.some((c, k) => { const p = dateParts(dates[k]); return p.d !== c.d.d || (c.d.m && c.d.m !== p.m) || (c.d.y && c.d.y !== p.y); })) return none("month");
+  for (const r of rows.slice(head + 1)) { const again = chain(r); if (again.length >= 5 && again.length >= r.filter(Boolean).length * 0.6 && (r.slice(0, cols[0].i).some(v => /^(name|nachname|mitarbeiter|beschäftigte)/i.test(v)) || !/[a-zäöüß]{3}/i.test(r.slice(0, cols[0].i).join("")))) { if (again.map(c => c.d.d).join() !== cols.map(c => c.d.d).join()) return none("blocks"); r.fill(""); } }
+  const before = cols[0].i, title = rows[head].slice(0, before).map(s => s.toLowerCase()), body = rows.slice(head + 1), filled = i => new Set(body.map(r => r[i]).filter(s => /[a-zäöüß]{2}/i.test(s))).size;
+  const id = title.findIndex(s => ID.test(s)); let name = title.findIndex(s => /^(name|nachname|mitarbeiter|beschäftigte)/.test(s) && !ID.test(s)); const first = title.findIndex(s => /^vorname/.test(s));
+  if (name < 0) for (let i = 0; i < before; i++) if (name < 0 || filled(i) > filled(name)) name = i;
+  if (name < 0) return none("name");
+  const people = [], skipped = [], codes = new Set(), used = new Map();
+  body.forEach((r, k) => {
+    const line = head + k + 2, entries = cols.map(c => r[c.i]);
+    if (!r.some(Boolean) || entries.filter(Boolean).length && entries.every(s => !s || /^(mo|di|mi|do|fr|sa|so)[a-z]*\.?$/i.test(s)) && !r[name]) return; // empty line or weekdays
+    let who = [first >= 0 ? r[first] : "", r[name]].filter(Boolean).join(" ");
+    if (!who) { if (entries.some(Boolean)) faults.push({ line, f: "noname", text: entries.filter(Boolean).slice(0, 4).join(" ") }); return; }
+    if (/^(summe|gesamt|anzahl|besetzung|soll|ist|früh|frueh|spät|spaet|nacht|tag|legende|stand|station|team|bereich|examiniert)\b/i.test(who) || !/[a-zäöüß]/i.test(who)) { skipped.push(who); return; }
+    const no = id >= 0 ? r[id] : "", n = (used.get(exact(who)) ?? 0) + 1; used.set(exact(who), n); if (n > 1) { if (!no) faults.push({ line, f: "twice", text: who }); who += ` (${n})`; }
+    const days = new Map();
+    entries.forEach((text, j) => { days.set(dates[j], entry(text, dates[j], legend, codes)); });
+    people.push({ id: no, name: who, days });
+  });
+  return { people, dates, faults, skipped, codes: [...codes], list: false };
+}
+function entry(text, date, legend, codes) {
+  if (!text) return { text, kind: "free", shifts: [] };
+  const own = ranges(text), make = l => l.map(([a, b]) => ({ from: date * DAY + a, to: date * DAY + b }));
+  if (own.length) return { text, kind: "work", shifts: make(own) };
+  codes.add(text); const l = legend[text];
+  if (!l || l.hint || !l.kind || (l.kind === "work" && !l.ranges?.length)) return { text, kind: "?", shifts: [] };
+  return { text, kind: l.kind, shifts: l.kind === "work" ? make(l.ranges) : [] };
+}
+function readList(rows, head, c, month) {
+  const people = new Map(), faults = [], dates = new Set();
+  rows.slice(head + 1).forEach((r, k) => {
+    const line = head + k + 2; if (!r.some(Boolean)) return;
+    const no = c.id >= 0 ? r[c.id] : "", who = [c.first >= 0 ? r[c.first] : "", r[c.name]].filter(Boolean).join(" ") || people.get("#" + no)?.name || "", d = readDay(r[c.date]), y = d?.y || month?.y, m = d?.m || month?.m, date = d && y && m ? dateNo(y, m, d.d) : NaN;
+    if (!who) return faults.push({ line, f: "noname", text: r.filter(Boolean).slice(0, 4).join(" ") });
+    if (Number.isNaN(date)) return faults.push({ line, f: d && !(y && m) ? "month" : "date", text: `${who} ${r[c.date]}` });
+    const a = oneTime(r[c.from]), b = oneTime(r[c.to]), key = no ? "#" + no : exact(who); if (!people.has(key)) people.set(key, { id: no, name: who, days: new Map() });
+    if (Number.isNaN(a) || Number.isNaN(b)) { faults.push({ line, f: "time", text: `${who} ${r[c.date]}` }); dates.add(date); people.get(key).days.set(date, { text: "", kind: "?", shifts: [] }); return; }
+    const days = people.get(key).days, s = { from: date * DAY + a, to: date * DAY + (b > a ? b : b + DAY) }; dates.add(date);
+    if (days.get(date)?.kind === "?") return; // one broken line spoils the day
+    const e = days.get(date) ?? { text: "", kind: "work", shifts: [] }; if (!e.shifts.some(x => x.from === s.from && x.to === s.to)) e.shifts.push(s); e.shifts.sort((x, y) => x.from - y.from); days.set(date, e);
+  });
+  const l = [...dates].sort((a, b) => a - b), all = [], twice = new Map(); if (l.at(-1) - l[0] > 400) return { people: [], dates: [], faults: [{ line: 0, f: "long", text: "" }], skipped: [], codes: [], list: true };
+  for (const p of people.values()) { const n = (twice.get(exact(p.name)) ?? 0) + 1; twice.set(exact(p.name), n); if (n > 1) p.name += ` (${n})`; }
+  for (let d = l[0]; d <= l.at(-1); d++) all.push(d);
+  return { people: [...people.values()], dates: all, faults, skipped: [], codes: [], list: true };
+}
+
+// Clock changes in Germany, Austria, Switzerland: 60 while summer time is on, for a time on the wall clock
+const lastSunday = (y, m) => { const n = dateNo(y, m, 31); return n - dateParts(n).w; };
+const summer = t => { const y = dateParts(Math.floor(t / DAY)).y; return t >= lastSunday(y, 3) * DAY + 120 && t < lastSunday(y, 10) * DAY + 180 ? 60 : 0; };
+const elapsed = (a, b) => b - a - (summer(b) - summer(a));
+
+const joined = l => { const out = []; for (const s of [...l].sort((a, b) => a.from - b.from)) { const p = out.at(-1); if (p && s.from <= p.to) p.to = Math.max(p.to, s.to); else out.push({ ...s }); } return out; };
+const minus = (a, b) => { let l = a; for (const y of b) l = l.flatMap(x => y.to <= x.from || y.from >= x.to ? [x] : [{ from: x.from, to: y.from }, { from: y.to, to: x.to }].filter(p => p.to > p.from)); return l; };
+const total = l => l.reduce((s, x) => s + x.to - x.from, 0);
+const TYPES = ["free", "moved", "gone", "times"], PARTS = ["before", "after", "extra", "late", "early", "hole"];
+const says = e => !e ? "kein Eintrag" : e.shifts.length ? (e.text && !ranges(e.text).length ? e.text + " " : "") + e.shifts.map(showShift).join(" / ") : e.kind === "away" ? "abwesend" : e.kind === "?" ? "unklar" : "frei";
+
+// Who is who: personnel number, then the same name, then the same words in another order if there is only one such person.
+function match(A, B, pairs = {}) {
+  const found = new Map(), taken = new Set(), turned = [], take = (p, q) => { found.set(p, q); taken.add(q); }, left = v => v.people.filter(p => !found.has(p) && !taken.has(p));
+  for (const p of A.people) { const q = pairs[p.name] && B.people.find(x => x.name === pairs[p.name] && !taken.has(x)); if (q) take(p, q); }
+  const ids = A.people.some(p => p.id) && B.people.some(p => p.id);
+  for (const key of [p => p.id && "#" + p.id, p => exact(p.name), p => loose(p.name)]) {
+    const l = left(B), a = left(A), by = (list, k) => list.filter(x => key(x) === k);
+    for (const p of a) { const k = key(p); if (!k || by(a, k).length > 1) continue; const q = by(l, k); if (q.length !== 1 || taken.has(q[0]) || (ids && p.id && q[0].id && p.id !== q[0].id)) continue; take(p, q[0]); if (exact(p.name) !== exact(q[0].name)) turned.push([p.name, q[0].name]); }
+  }
+  return { both: [...found], onlyA: left(A).map(p => p.name), onlyB: left(B).map(p => p.name), turned };
+}
+
+// opt: {from, to, tol (minutes), rest (hours), pairs, empty: "open" | "gone" (days without a line in a list)}
+// One item per person and day. unsure: days that cannot be compared.
+function compare(A, B, opt) {
+  const { both, onlyA, onlyB, turned } = match(A, B, opt.pairs), items = [], rests = [], unsure = [], tol = opt.tol ?? 0;
+  let planned = 0, away = 0;
+  for (const [p, q] of both) {
+    const vague = new Set();
+    for (let date = opt.from; date <= opt.to; date++) {
+      const a = p.days.get(date), b = q.days.get(date), plan = joined(a?.shifts ?? []), work = joined(b?.shifts ?? []); if (plan.length) planned++;
+      const why = a?.kind === "?" ? "im genehmigten Plan unklar" : b?.kind === "?" ? "im gearbeiteten Plan unklar" : !b && B.list && plan.length && opt.empty !== "gone" ? "kein Eintrag in der Zeiterfassung" : !a && A.list && work.length ? "kein Eintrag im genehmigten Plan" : "";
+      if (why) { vague.add(date); unsure.push({ who: p.name, date, was: says(a), is: says(b), why }); continue; }
+      const put = (type, parts = []) => items.push({ who: p.name, other: q.name, date, type, parts, plan, work, was: says(a), is: says(b), instead: a?.kind === "away", hints: [] });
+      if (!plan.length && !work.length) continue;
+      if (!plan.length) { put("free"); continue; }
+      if (!work.length) { if (b?.kind === "away") away++; else put("gone"); continue; }
+      const more = minus(work, plan), less = minus(plan, work);
+      if ((total(plan) - total(less)) * 2 < Math.min(total(plan), total(work))) { put("moved"); continue; }
+      const parts = [...more.map(x => ({ ...x, part: plan.some(y => y.from === x.to) && !plan.some(y => y.to === x.from) ? "before" : plan.some(y => y.to === x.from) ? "after" : "extra" })), ...less.map(x => ({ ...x, part: work.some(y => y.from === x.to) && plan.some(y => y.from === x.from) ? "late" : work.some(y => y.to === x.from) && plan.some(y => y.to === x.to) ? "early" : "hole" }))].filter(x => x.to - x.from > tol).sort((x, y) => x.from - y.from);
+      if (parts.length) put("times", parts);
+    }
+    // time between two duties. Two parts of one day are a split duty, unless the second runs past midnight.
+    const gaps = v => { const l = [...v.days.values()].flatMap(e => joined(e.shifts)).sort((x, y) => x.from - y.from), out = []; let prev = null; for (const s of l) { if (prev) { const a = Math.floor(prev.from / DAY), b = Math.floor(s.from / DAY), m = elapsed(prev.to, s.from); if ((a !== b || s.to > (b + 1) * DAY) && m < opt.rest * 60) out.push({ first: a, date: b, end: prev.to, start: s.from, minutes: m, shifted: m !== s.from - prev.to }); } if (!prev || s.to >= prev.to) prev = s; } return out; };
+    const old = gaps(p);
+    for (const g of gaps(q)) {
+      if (g.date < opt.from || g.date > opt.to) continue; let clear = true; for (let d = g.first; d <= g.date; d++) if (vague.has(d)) clear = false; if (!clear) continue;
+      const near = old.filter(o => Math.abs(o.start - g.start) <= 720).sort((x, y) => Math.abs(x.start - g.start) - Math.abs(y.start - g.start))[0];
+      if (!near || near.minutes > g.minutes) rests.push({ who: p.name, date: g.date, end: g.end, start: g.start, minutes: g.minutes, shifted: g.shifted, planned: near ? near.minutes : null });
+    }
+  }
+  // the same duty was dropped by somebody else on that day. Only a hint.
+  const lost = new Map(), slack = Math.max(tol, 15), same = (x, y) => Math.abs(x.from - y.from) <= slack && Math.abs(x.to - y.to) <= slack;
+  for (const [p, q] of both) for (const [date, e] of p.days) { const b = q.days.get(date), l = b || !B.list ? minus(joined(e.shifts), joined(b?.shifts ?? [])).length ? joined(e.shifts).filter(s => !joined(b?.shifts ?? []).some(w => same(w, s))) : [] : []; if (l.length) lost.set(date, [...lost.get(date) ?? [], ...l.map(s => ({ who: p.name, s }))]); }
+  for (const g of items) if (g.type === "free" || g.type === "moved") g.hints = [...new Set((lost.get(g.date) ?? []).filter(x => x.who !== g.who && g.work.some(w => same(w, x.s))).map(x => x.who))];
+  const by = (x, y) => x.date - y.date || x.who.localeCompare(y.who, "de"); items.sort(by); rests.sort(by); unsure.sort(by);
+  return { items, rests, unsure, onlyA, onlyB, turned, both: both.length, planned, away };
+}
+
+
+// Page. build_single.mjs joins core.js and this file.
+const $ = q => document.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt() + ';'), many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+const KIND = { '': 'Bitte wählen', work: 'Dienst', free: 'frei', away: 'abwesend' };
+const STATE = ['offen', 'Zustimmung lag vor', 'Notfall', 'auf eigenen Wunsch', 'Fehler im Plan'];
+let text = { a: '', b: '' }, month = null, legend = {}, V = {}, O = {}, pairs = {}, marks = new Map(), hide = false, now = null;
+
+const KINDNAME = { free: 'Dienst statt frei', away: 'Dienst statt eingetragener Abwesenheit', moved: 'Dienst verlegt', gone: 'Dienst entfallen', before: 'Vor Dienstbeginn gearbeitet', after: 'Nach Dienstende gearbeitet', extra: 'Weiterer Dienst am selben Tag', late: 'Dienst später begonnen', early: 'Dienst früher beendet', hole: 'Dienst unterbrochen' };
+const kindsOf = i => i.type === 'times' ? [...new Set(i.parts.map(x => x.part))] : [i.type === 'free' && i.instead ? 'away' : i.type], span = m => `${Math.floor(m / 60)}:${two(m % 60)} Std.`, hoursText = () => String(O.rest).replace('.', ',');
+const partsText = i => i.parts.map(x => `${span(x.to - x.from)} ${showShift(x)}`), keyOf = i => JSON.stringify([i.who, i.other, i.date, i.plan, i.work]);
+
+// ---------- demo: made-up ward, ten-day pattern ----------
+function demo() {
+  const names = ['Aydin, Selin', 'Bauer, Jonas', 'Dimitrova, Mila', 'Engel, Ruth', 'Haddad, Omar', 'Kowalski, Piotr', 'Lang, Vera', 'Nguyen, Linh', 'Schuster, Tim', 'Weiß, Carla'], head = 'Name;' + [...Array(30).keys()].map(i => i + 1).join(';');
+  const plan = names.map((n, i) => [...Array(30)].map((_, d) => 'FFSSNNXXXX'[(d + 10 - i) % 10])), work = plan.map(r => [...r]);
+  const set = (n, d, c) => { work[names.findIndex(x => x.startsWith(n))][d - 1] = c; };
+  set('Aydin', 11, 'K'); set('Aydin', 12, 'K'); set('Dimitrova', 11, 'F'); set('Dimitrova', 12, 'F'); set('Bauer', 8, 'N'); set('Haddad', 5, '05:15-14:00'); set('Haddad', 6, '06:00-15:10'); set('Lang', 4, 'S'); set('Lang', 5, 'F'); set('Lang', 14, 'F'); set('Lang', 24, 'S'); set('Lang', 25, 'F'); set('Nguyen', 17, 'F'); set('Engel', 16, 'X'); set('Kowalski', 27, 'S'); set('Schuster', 10, 'S'); set('Schuster', 11, 'S');
+  const table = g => [head, ...g.map((r, i) => `${names[i]};${r.join(';')}`)].join('\n');
+  text = { a: table(plan), b: table(work) }; month = { y: 2026, m: 11 }; $('#when').value = '2026-11';
+  legend = { F: { kind: 'work', ranges: [[360, 840]] }, S: { kind: 'work', ranges: [[810, 1290]] }, N: { kind: 'work', ranges: [[1260, 1830]] }, X: { kind: 'free' }, K: { kind: 'away' } };
+}
+
+// ---------- reading ----------
+const WHY = { size: 'Das ist zu groß für einen Dienstplan. Bitte nur einen Monat einfügen.', long: 'Die Liste reicht über mehr als ein Jahr. Bitte nur einen Monat einfügen.', cols: 'Die Tage in der Kopfzeile sind nicht lückenlos, oder dort steht noch ein weiteres Datum. Bitte alle Tage von Anfang bis Ende einfügen, jeder mit seiner Überschrift.', blocks: 'Unter dem Plan beginnt ein zweiter Block mit anderen Tagen. Bitte die Blöcke einzeln vergleichen.', head: 'Ich finde keine Zeile mit den Tagen des Monats. Bitte die Tabelle mit der Kopfzeile einfügen, eine Spalte je Tag.', month: 'Bitte unten den Monat angeben. Stimmt er schon, dann passen die Tage in der Kopfzeile nicht zu ihm.', name: 'Ich finde keine Spalte mit Namen links von den Tagen.' };
+const FAULT = { noname: 'ohne Namen', twice: 'Name kommt mehrfach vor', date: 'Datum nicht lesbar', time: 'Beginn oder Ende fehlt' };
+// After new text every meaning is a suggestion again until the user confirms it.
+function load(changed = true) { O = {}; pairs = {}; marks = new Map(); if (changed) for (const c in legend) legend[c].hint = true; fresh(true); }
+function stale() { now = null; $('#result').innerHTML = ''; } // no old report or export while something is being changed
+function fresh(first) {
+  if (first) for (const c of new Set(['a', 'b'].flatMap(k => readVersion(cells(text[k]), legend, month).codes))) if (!Object.hasOwn(legend, c)) legend[c] = { kind: guessKind(c), ranges: [], hint: true };
+  for (const k of ['a', 'b']) {
+    if (first && $('#' + k).value !== text[k]) $('#' + k).value = text[k];
+    V[k] = text[k].trim() ? readVersion(cells(text[k]), legend, month) : null;
+    const v = V[k], f = v?.faults ?? [], stop = f.find(x => WHY[x.f]);
+    $('#n' + k).innerHTML = !v ? '' : stop ? `<p class="note bad">${WHY[stop.f]}</p>` : `<p class="note">${many(v.people.length, 'Person', 'Personen')}, ${v.dates.length ? `${showDate(v.dates[0])} bis ${showDate(v.dates.at(-1))}` : 'keine Tage'}${v.list ? ', Liste aus der Zeiterfassung' : ''}.</p>`
+      + (v.skipped.length ? `<p class="note">Übersprungen: ${v.skipped.slice(0, 6).map(esc).join(', ')}${v.skipped.length > 6 ? ' und weitere' : ''}.</p>` : '')
+      + (f.length ? `<p class="note bad">Bitte prüfen: ${f.slice(0, 6).map(x => `Zeile ${x.line}: ${FAULT[x.f]} (${esc(x.text)})`).join('; ')}${f.length > 6 ? ` und ${f.length - 6} weitere` : ''}.</p>` : '');
+  }
+  $('#clear').hidden = !text.a && !text.b;
+  $('#month').hidden = !month && !['a', 'b'].some(k => V[k]?.faults.some(f => f.f === 'month'));
+  if (first) drawCodes();
+  drawSettings(first); result();
+}
+const allCodes = () => [...new Set(['a', 'b'].flatMap(k => V[k]?.codes ?? []))].sort((x, y) => x.localeCompare(y, 'de'));
+const lacks = c => !legend[c]?.kind || legend[c].hint || (legend[c].kind === 'work' && !legend[c].ranges?.length);
+function drawCodes() {
+  const l = allCodes(), hints = l.filter(c => legend[c].kind && legend[c].hint);
+  $('#codes').hidden = !l.length;
+  $('#codes').innerHTML = '<h2>2. Was bedeuten die Kürzel?</h2><p class="hint">Urlaub, Krankheit und Ähnliches heißt hier nur „abwesend“. Dienste brauchen Beginn und Ende. Geteilte Dienste ganz in das erste Feld: 6:00-10:00/16:00-20:00.</p>' + l.map((c, i) => {
+    const g = legend[c], r = g.ranges ?? [], from = g.raw?.[0] ?? (r.length > 1 ? r.map(x => showTime(x[0]) + '-' + showTime(x[1])).join('/') : r.length ? showTime(r[0][0]) : ''), to = g.raw?.[1] ?? (r.length === 1 ? showTime(r[0][1]) : '');
+    return `<div class="code${lacks(c) ? ' todo' : ''}"><b>${esc(c)}</b><select data-code="${i}" data-f="kind" aria-label="Bedeutung von ${esc(c)}">${Object.entries(KIND).map(([v, s]) => `<option value="${v}"${g.kind === v ? ' selected' : ''}>${s}</option>`).join('')}</select>${g.kind === 'work' ? `<input data-code="${i}" data-f="from" placeholder="Beginn" aria-label="Beginn von ${esc(c)}" value="${esc(from)}"><input data-code="${i}" data-f="to" placeholder="Ende" aria-label="Ende von ${esc(c)}" value="${esc(to)}">` : ''}${g.kind && g.hint ? '<span class="hint">Vorschlag</span>' : ''}</div>`;
+  }).join('') + (hints.length ? `<div class="row"><button type="button" class="btn" id="agree">${hints.length === 1 ? 'Vorschlag stimmt' : `Alle ${hints.length} Vorschläge stimmen`}</button></div>` : '');
+}
+function drawSettings(first) {
+  const A = V.a, B = V.b, ready = A?.people.length && B?.people.length; $('#set').hidden = !ready; if (!ready) { now = null; return; }
+  const from = Math.max(A.dates[0], B.dates[0]), to = Math.min(A.dates.at(-1), B.dates.at(-1));
+  if (!first && O.from !== undefined) return;
+  O = { from, to, tol: 5, rest: 11, empty: 'open' };
+  const iso = n => new Date(n * 864e5).toISOString().slice(0, 10), r = from <= to ? compare(A, B, { ...O, pairs }) : { onlyA: [], onlyB: [] };
+  $('#set').innerHTML = `<h2>3. Was soll verglichen werden?</h2><div class="fields"><label>Erster Tag<input type="date" data-o="from" value="${iso(O.from)}"></label><label>Letzter Tag<input type="date" data-o="to" value="${iso(O.to)}"></label><label>Bis zu so vielen Minuten übergehen<input data-o="tol" inputmode="numeric" value="${O.tol}"></label><label>Ruhezeiten melden unter (Stunden)<input data-o="rest" inputmode="decimal" value="${hoursText()}"></label>${B.list ? '<label>Geplanter Dienst ohne Eintrag in der Liste<select data-o="empty"><option value="open">offen lassen</option><option value="gone">als entfallen zählen</option></select></label>' : ''}</div><p id="oops" class="bad" role="alert"></p>`
+    + (r.onlyA.length ? `<h3>Nur im genehmigten Plan</h3><p class="hint">Steht die Person im anderen Plan unter einem anderen Namen? Ohne Zuordnung wird sie nicht verglichen.</p><div class="fields">${r.onlyA.map(n => `<label>${esc(n)}<select data-pair="${esc(n)}"><option value="">fehlt im gearbeiteten Plan</option>${r.onlyB.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label>`).join('')}</div>` : '');
+}
+
+// ---------- result ----------
+const unclearText = (n, all) => !all ? '' : n ? `${many(n, 'Eintrag ist', 'Einträge sind')} noch nicht eingeordnet.` : 'Alle Einträge sind eingeordnet.', stateOf = i => marks.get(keyOf(i)) ?? { s: 0, note: '' };
+const table = (cls, head, rows) => `<table class="${cls}"><thead><tr>${head.map(h => `<th${h[0] === '#' ? ' class="n"' : ''}>${h.replace('#', '')}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const days = (a, b) => a === b ? showDate(a) : `${showDate(a)} bis ${showDate(b)}`;
+function result() {
+  const box = $('#result'), A = V.a, B = V.b, say = (big, small = '') => { box.innerHTML = `<section class="card"><p class="big">${big}</p>${small && `<p>${small}</p>`}</section>`; }; now = null;
+  if (!A?.people.length || !B?.people.length) { box.innerHTML = ''; return; }
+  const first = Math.max(A.dates[0], B.dates[0]), last = Math.min(A.dates.at(-1), B.dates.at(-1));
+  if (first > last) return say('Die beiden Pläne haben keinen gemeinsamen Tag.');
+  if (O.from > O.to) return say('Der letzte Tag liegt vor dem ersten.');
+  if (O.from < first || O.to > last) return say('Der Zeitraum reicht über einen der beiden Pläne hinaus.', `Gemeinsam sind die Tage von ${showDate(first)} bis ${showDate(last)}.`);
+  const open = allCodes().filter(lacks); if (open.length) return say(`Noch zu klären: ${open.slice(0, 8).map(esc).join(', ')}${open.length > 8 ? ' und weitere' : ''}`, 'Sobald alle Kürzel eine bestätigte Bedeutung haben, erscheint hier die Liste.');
+  const r = compare(A, B, { ...O, pairs }), dev = r.items, order = [...new Set([...A.people, ...B.people].map(p => p.name))].sort((a, b) => a.localeCompare(b, 'de')), who = n => hide ? `Person ${order.indexOf(n) + 1}` : n;
+  // everything that was not compared: shown first, and part of every export
+  const gaps = []; if (O.from > A.dates[0]) gaps.push(['', `${days(A.dates[0], O.from - 1)}: nicht im Vergleich`]); if (O.to < A.dates.at(-1)) gaps.push(['', `${days(O.to + 1, A.dates.at(-1))}: nicht im Vergleich`]);
+  for (const n of r.onlyA) gaps.push([n, 'nur im genehmigten Plan']); for (const n of r.onlyB) gaps.push([n, 'nur im gearbeiteten Plan']);
+  for (const [k, v] of [['genehmigten', A], ['gearbeiteten', B]]) for (const f of v.faults) if (f.f !== 'time') gaps.push(['', `Zeile ${f.line} im ${k} Plan: ${FAULT[f.f] ?? 'nicht lesbar'}`]);
+  now = { r, dev, who, gaps };
+  const kinds = Object.keys(KINDNAME).map(k => [k, dev.filter(i => kindsOf(i).includes(k))]).filter(x => x[1].length).sort((a, b) => b[1].length - a[1].length), incomplete = gaps.length || r.unsure.length;
+  const what = i => i.type === 'times' ? i.parts.map(x => `${KINDNAME[x.part]}<small>${span(x.to - x.from)}, ${showShift(x)}</small>`).join('') : KINDNAME[kindsOf(i)[0]], hint = i => i.hints.length ? `<small>Gleicher Dienst entfällt bei: ${i.hints.slice(0, 2).map(h => esc(who(h))).join(', ')}</small>` : '';
+  const per = order.map(n => [n, dev.filter(i => i.who === n), r.rests.filter(x => x.who === n).length]).filter(x => x[1].length || x[2]).sort((a, b) => b[1].length - a[1].length || b[2] - a[2]);
+  box.innerHTML = `<section class="card"><p class="sheet">Vergleich des genehmigten mit dem gearbeiteten Dienstplan, ${days(O.from, O.to)}</p>
+    <p class="big">${dev.length ? `${many(dev.length, 'geänderter Diensttag', 'geänderte Diensttage')} bei ${new Set(dev.map(i => i.who)).size} von ${many(r.both, 'Person', 'Personen')}` : incomplete ? 'Keine Abweichung gefunden, aber nicht alles war vergleichbar' : 'Keine Abweichung gefunden'}</p>
+    ${incomplete ? `<p class="bad">Der Vergleich ist unvollständig: ${[r.unsure.length ? many(r.unsure.length, 'Diensttag ist offen', 'Diensttage sind offen') : '', gaps.length ? many(gaps.length, 'weitere Lücke', 'weitere Lücken') : ''].filter(Boolean).join(', ')}. Alles steht unten unter „Nicht verglichen“.</p>` : ''}
+    <p id="unclear">${unclearText(dev.filter(i => !stateOf(i).s).length, dev.length)}</p>
+    <p class="hint">${days(O.from, O.to)}, ${many(r.planned, 'geplanter Diensttag', 'geplante Diensttage')}. ${O.tol ? `Unterschiede bis ${many(O.tol, 'Minute', 'Minuten')} sind nicht aufgeführt. ` : ''}${r.away ? `${many(r.away, 'geplanter Diensttag', 'geplante Diensttage')} mit eingetragener Abwesenheit ${r.away === 1 ? 'zählt' : 'zählen'} nicht als Abweichung.` : ''}</p>
+    ${r.turned.length ? `<p class="hint">Als dieselbe Person behandelt: ${r.turned.slice(0, 8).map(([a, b]) => hide ? esc(who(a)) : `${esc(a)} = ${esc(b)}`).join(', ')}${r.turned.length > 8 ? ` und ${r.turned.length - 8} weitere` : ''}.</p>` : ''}
+    ${kinds.length ? table('counts', ['Art', '#Tage', '#Personen', '#Sa/So'], kinds.map(([k, l]) => `<tr><td>${KINDNAME[k]}</td><td class="n">${l.length}</td><td class="n">${new Set(l.map(i => i.who)).size}</td><td class="n">${l.filter(i => [0, 6].includes(dateParts(i.date).w)).length}</td></tr>`)) : ''}
+    ${dev.some(i => kindsOf(i).length > 1) ? '<p class="hint">Ein Tag kann in mehreren Zeilen dieser Tabelle stehen.</p>' : ''}
+    <div class="row noprint"><button type="button" class="btn" data-out="print">Für die Sitzung drucken</button><button type="button" class="btn ghost" data-out="csv">Liste als CSV</button><label><input type="checkbox" id="hide"${hide ? ' checked' : ''}>Namen durch Nummern ersetzen</label><span id="said" role="status"></span></div></section>`
+    + (dev.length ? `<section class="card" id="list"><h2>Alle geänderten Diensttage</h2><div class="scroll" tabindex="0">${table('', ['#Nr.', 'Tag', 'Person', 'Unterschied', 'Genehmigt', 'Gearbeitet', 'Einordnung', 'Notiz'], dev.map((i, k) => `<tr><td class="n">${k + 1}</td><td class="w">${showDate(i.date)}</td><td>${esc(who(i.who))}</td><td>${what(i)}${hint(i)}</td><td class="w">${esc(i.was)}</td><td class="w">${esc(i.is)}</td><td><select data-state="${k}" aria-label="Einordnung zu Nummer ${k + 1}">${STATE.map((s, j) => `<option value="${j}"${stateOf(i).s === j ? ' selected' : ''}>${s}</option>`).join('')}</select></td><td><input data-note="${k}" aria-label="Notiz zu Nummer ${k + 1}" value="${esc(stateOf(i).note)}"></td></tr>`))}</div></section>` : '')
+    + (r.rests.length ? `<section class="card"><h2>Neue Abstände unter ${hoursText()} Stunden zwischen zwei Diensten</h2><p class="hint">Aus den Dienstzeiten berechnet. Im genehmigten Plan gab es sie nicht, oder sie waren länger. Welche Ruhezeit gilt, hängt auch vom Tarifvertrag ab.</p><div class="scroll" tabindex="0">${table('', ['Person', 'Dienst endet', 'Nächster Dienst', 'Abstand', 'Genehmigt'], r.rests.map(x => `<tr><td>${esc(who(x.who))}</td><td class="w">${showDate(Math.floor(x.end / DAY))}, ${showTime(x.end)}</td><td class="w">${showDate(x.date)}, ${showTime(x.start)}</td><td class="w"><mark>${x.minutes < 0 ? 'Überschneidung' : span(x.minutes)}</mark>${x.shifted ? '<small>mit Zeitumstellung</small>' : ''}</td><td class="w">${x.planned === null ? `keiner unter ${hoursText()} Std.` : x.planned < 0 ? 'Überschneidung' : span(x.planned)}</td></tr>`))}</div></section>` : '')
+    + (per.length > 1 ? `<section class="card"><h2>Verteilung auf die Personen</h2><div class="scroll" tabindex="0">${table('who', ['Person', '#Geänderte Tage', '#Dienst statt frei', '#Neue kurze Abstände'], per.map(([n, l, s]) => `<tr><td>${esc(who(n))}</td><td class="n">${l.length}</td><td class="n">${l.filter(i => i.type === 'free').length}</td><td class="n">${s}</td></tr>`))}</div></section>` : '')
+    + (incomplete ? `<section class="card" id="open"><h2>Nicht verglichen</h2>${gaps.length ? `<ul>${gaps.map(([n, s]) => `<li>${n ? esc(who(n)) + ': ' : ''}${esc(s)}</li>`).join('')}</ul>` : ''}${r.unsure.length ? `<div class="scroll" tabindex="0">${table('', ['Tag', 'Person', 'Genehmigt', 'Gearbeitet', 'Grund'], r.unsure.map(u => `<tr><td class="w">${showDate(u.date)}</td><td>${esc(who(u.who))}</td><td class="w">${esc(u.was)}</td><td class="w">${esc(u.is)}</td><td>${u.why}</td></tr>`))}</div>` : ''}</section>` : '');
+}
+function sheet() { // for CSV
+  const safe = s => /^[=+@\t]|^-\D/.test(s) ? "'" + s : s, { dev, r, who, gaps } = now, rows = [[`Vergleich ${days(O.from, O.to)}`, '', '', '', '', '', '', '', ''], ['Nr.', 'Tag', 'Person', 'Unterschied', 'Genehmigt', 'Gearbeitet', 'Einordnung', 'Notiz', 'Hinweis']];
+  dev.forEach((i, k) => { const m = stateOf(i); rows.push([k + 1, showDate(i.date), who(i.who), i.type === 'times' ? i.parts.map((x, l) => `${KINDNAME[x.part]} ${partsText(i)[l]}`).join(', ') : KINDNAME[kindsOf(i)[0]], i.was, i.is, STATE[m.s], m.note, i.hints.length ? `Gleicher Dienst entfällt bei: ${i.hints.slice(0, 2).map(who).join(', ')}` : '']); });
+  for (const x of r.rests) rows.push(['', showDate(x.date), who(x.who), `Neuer Abstand unter ${hoursText()} Stunden`, x.planned === null ? '' : span(x.planned), x.minutes < 0 ? 'Überschneidung' : span(x.minutes), '', '', x.shifted ? 'mit Zeitumstellung' : '']);
+  for (const u of r.unsure) rows.push(['', showDate(u.date), who(u.who), 'NICHT VERGLICHEN', u.was, u.is, '', '', u.why]);
+  for (const [n, t] of gaps) rows.push(['', '', n ? who(n) : '', 'NICHT VERGLICHEN', '', '', '', '', t]);
+  return '\uFEFF' + rows.map(l => l.map(v => { const s = safe(String(v)); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(';')).join('\r\n');
+}
+
+// ---------- actions ----------
+let typing = 0;
+for (const k of ['a', 'b']) $('#' + k).oninput = () => { stale(); clearTimeout(typing); typing = setTimeout(() => { text[k] = $('#' + k).value; load(); }, 350); };
+$('#when').oninput = e => { const m = e.target.value.match(/^(\d{4})-(\d\d)$/); month = m ? { y: +m[1], m: +m[2] } : null; load(false); $('#month').hidden = false; };
+$('#demo').onclick = () => { demo(); load(false); };
+$('#clear').onclick = () => { text = { a: '', b: '' }; month = null; legend = {}; hide = false; $('#when').value = ''; load(); };
+async function open(k, f) {
+  stale();
+  const b = new Uint8Array(await f.arrayBuffer()), note = s => { text[k] = ''; load(); $('#n' + k).innerHTML = `<p class="note bad">${s}</p>`; };
+  if (b.length > 3e6) return note('Diese Datei ist zu groß.');
+  if (b[0] === 0x50 && b[1] === 0x4b) return note('Das ist eine Excel-Datei. Bitte in Excel öffnen, den Plan kopieren und hier einfügen.');
+  if (b[0] === 0x25 && b[1] === 0x50) return note('Eine PDF-Datei kann DienstBeleg nicht lesen. Bitte den Plan aus Excel oder als CSV holen.');
+  try { text[k] = new TextDecoder('utf-8', { fatal: true }).decode(b); } catch { text[k] = new TextDecoder('windows-1252').decode(b); }
+  load();
+}
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.file) { const f = t.files[0]; if (f) open(d.file, f); t.value = ''; }
+  else if (d.f === 'kind') { Object.assign(legend[allCodes()[d.code]], { kind: t.value, hint: false }); drawCodes(); $(`[data-code="${d.code}"]`).focus(); fresh(false); }
+  else if (d.pair !== undefined) { pairs[d.pair] = t.value; result(); }
+  else if (d.o === 'empty') { O.empty = t.value; result(); }
+  else if (d.state !== undefined) { const i = now.dev[d.state]; marks.set(keyOf(i), { ...stateOf(i), s: +t.value }); $('#unclear').textContent = unclearText(now.dev.filter(x => !stateOf(x).s).length, now.dev.length); }
+  else if (t.id === 'hide') { hide = t.checked; result(); $('#hide').focus(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.note !== undefined) { const i = now.dev[d.note]; marks.set(keyOf(i), { ...stateOf(i), note: t.value }); }
+  else if (d.f === 'from' || d.f === 'to') {
+    const c = allCodes()[d.code], q = f => $(`[data-code="${d.code}"][data-f=${f}]`).value.trim(), split = ranges(q('from')), hour = s => /^\d{1,2}$/.test(s) && +s <= 24 ? +s * 60 : oneTime(s), a = hour(q('from')), z = hour(q('to'));
+    stale(); legend[c].hint = false; legend[c].raw = [q('from'), q('to')]; legend[c].ranges = split.length ? split : Number.isNaN(a) || Number.isNaN(z) ? [] : [[a, z > a ? z : z + DAY]];
+    t.closest('.code').classList.toggle('todo', lacks(c)); clearTimeout(typing); typing = setTimeout(() => fresh(false), 250);
+  }
+  else if (d.o && d.o !== 'empty') {
+    const s = t.value.trim().replace(',', '.'), day = d.o === 'from' || d.o === 'to', v = s === '' ? NaN : day ? Date.parse(s + 'T00:00Z') / 864e5 : +s, fine = d.o === 'tol' ? v >= 0 && v <= 120 && Number.isInteger(v) : d.o === 'rest' ? v >= 0 && v <= 24 : !Number.isNaN(v);
+    $('#oops').textContent = fine ? '' : d.o === 'tol' ? 'Bitte eine ganze Zahl von 0 bis 120 Minuten.' : d.o === 'rest' ? 'Bitte 0 bis 24 Stunden.' : 'Bitte ein gültiges Datum.';
+    if (fine) { O[d.o] = v; result(); } else { now = null; $('#result').innerHTML = ''; }
+  }
+});
+document.addEventListener('click', e => {
+  if (e.target.id === 'agree') { for (const c of allCodes()) if (legend[c].kind) legend[c].hint = false; drawCodes(); return fresh(false); }
+  const k = e.target.closest('[data-out]')?.dataset.out; if (!k || !now) return;
+  if (k === 'print') return print();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sheet()], { type: 'text/csv' })); a.download = 'abweichungen.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('#said').textContent = 'Gespeichert als abweichungen.csv.';
+});
+
+</script>
+</body>
+</html>

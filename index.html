@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DienstBeleg: genehmigten und gearbeiteten Dienstplan vergleichen</title>
+<meta name="description" content="Für Betriebsräte: DienstBeleg vergleicht den genehmigten mit dem gearbeiteten Dienstplan und schreibt jede Abweichung in eine nummerierte Liste.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><b class="brand">DienstBeleg</b><p>Testversion, rechnet nur im Browser</p></header>
+<main>
+  <section class="intro"><h1>Genehmigt war dieser Dienstplan. Gearbeitet wurde ein anderer.</h1>
+    <p>DienstBeleg vergleicht beide Fassungen und schreibt jede Abweichung mit Name, Tag und Uhrzeit in eine Liste für die Sitzung. Für Betriebsräte, Personalräte und Mitarbeitervertretungen.</p>
+    <p><strong>Testversion: Bitte nur erfundene Daten verwenden.</strong> Prüfen Sie jede Zeile der Liste selbst, bevor Sie sie benutzen.</p></section>
+
+  <section class="card noprint"><h2>1. Beide Fassungen einfügen</h2>
+    <p class="hint">In Excel den Plan samt Namen und Tagen markieren, kopieren und einfügen. Als gearbeiteter Plan geht auch eine Liste aus der Zeiterfassung mit Name, Datum, Beginn und Ende.</p>
+    <div class="pair">
+      <div><h3>Genehmigter Plan</h3><textarea id="a" rows="7" spellcheck="false" aria-label="Genehmigter Plan"></textarea><div class="row"><label class="link">CSV öffnen<input type="file" data-file="a" accept=".csv,.tsv,.txt,text/csv"></label></div><div id="na" role="status"></div></div>
+      <div><h3>Gearbeiteter Plan</h3><textarea id="b" rows="7" spellcheck="false" aria-label="Gearbeiteter Plan"></textarea><div class="row"><label class="link">CSV öffnen<input type="file" data-file="b" accept=".csv,.tsv,.txt,text/csv"></label></div><div id="nb" role="status"></div></div>
+    </div>
+    <div class="fields" id="month" hidden><label>Monat der Pläne<input type="month" id="when"></label></div>
+    <div class="row"><button type="button" class="link" id="demo">Erfundenes Beispiel laden</button><button type="button" class="link" id="clear" hidden>Alles entfernen</button></div></section>
+
+  <section class="card noprint" id="codes" hidden></section>
+  <section class="card noprint" id="set" hidden></section>
+  <div id="result"></div>
+
+  <section class="facts"><h2>Gut zu wissen</h2><ul>
+    <li>DienstBeleg stellt Unterschiede fest. Ob eine Abweichung zulässig war, entscheidet es nicht. Tarifvertrag, Betriebsvereinbarung und Notfälle kennt es nicht.</li>
+    <li>Aus zwei Plänen lässt sich nicht erkennen, wer die Änderung wollte und wann sie bekannt war. Dafür gibt es in der Liste die Spalten Einordnung und Notiz.</li>
+    <li>Namen durch Nummern zu ersetzen macht die Liste nicht anonym. Notizen bleiben, wie Sie sie schreiben.</li>
+    <li>Bei zwei Personen mit gleichem Namen braucht DienstBeleg eine Spalte mit der Personalnummer. In einer Liste ohne diese Spalte hält es sie für eine Person.</li>
+    <li>Pausen und Bereitschaft rechnet DienstBeleg nicht aus.</li>
+    <li>Dienstpläne sind Personaldaten. Nichts wird gesendet oder gespeichert. Laden Sie die Liste herunter, bevor Sie die Seite schließen.</li>
+    <li>DienstBeleg ist nur in Microsoft Edge und nur mit erfundenen Plänen getestet, noch von keinem Betriebsrat.</li></ul></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
